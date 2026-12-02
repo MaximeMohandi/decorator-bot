@@ -47,7 +47,7 @@ def test_skips_with_a_reason_when_even_a_prefixe_is_one_char_too_long():
     result = service.decorate(CHAN)
 
     assert not result.decorated
-    assert result.skip_reason == "name_too_long"
+    assert "trop long" in result.message
     assert gateway.names[CHAN] == "abc"  # never truncated, never renamed
     assert gateway.renames == []
     assert store.get(CHAN) is None
@@ -61,4 +61,4 @@ def test_maximum_length_is_asked_per_element_kind():
     service = DecorationService(gateway, SqliteDecorationStore(":memory:"),
                                 FakeRandom("🎲"), FakeClock())
 
-    assert service.decorate(role).skip_reason == "name_too_long"
+    assert not service.decorate(role).decorated

@@ -1,17 +1,7 @@
 """Building a decorated name: Encadrement, falling back to Préfixe, never truncating."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-NAME_TOO_LONG = "name_too_long"
-
-
-@dataclass(frozen=True)
-class DecorateResult:
-    """Outcome of decorate: decorated, or skipped with a reason."""
-
-    decorated: bool
-    skip_reason: str | None = None
+NAME_TOO_LONG_MESSAGE = "Nom trop long : même un Préfixe dépasserait la longueur maximale."
 
 
 def build_decorated_name(original: str | None, icon: str, max_length: int) -> str | None:
