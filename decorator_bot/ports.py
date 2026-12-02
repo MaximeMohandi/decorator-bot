@@ -27,6 +27,9 @@ class DecorationRecord:
 
 
 class GuildGateway(Protocol):
+    def list_elements(self, guild_id: int) -> list[ElementRef]:
+        """Every Élément of the guild: members, text/voice channels, categories, roles."""
+
     def get_name(self, ref: ElementRef) -> str | None:
         """Current name (server nickname for a member, None if absent)."""
 

@@ -13,11 +13,21 @@ class FakeGuildGateway:
         self.names: dict[ElementRef, str | None] = {}
         self.renames: list[tuple[ElementRef, str | None]] = []
         self._max_length = max_length
+        self.failures: dict[ElementRef, Exception] = {}
+
+    def fail_rename(self, ref, error: Exception):
+        """Make every rename of `ref` raise `error` (permission, rate limit...)."""
+        self.failures[ref] = error
+
+    def list_elements(self, guild_id):
+        return [ref for ref in self.names if ref.guild_id == guild_id]
 
     def get_name(self, ref):
         return self.names[ref]
 
     def rename(self, ref, name):
+        if ref in self.failures:
+            raise self.failures[ref]
         self.names[ref] = name
         self.renames.append((ref, name))
 
