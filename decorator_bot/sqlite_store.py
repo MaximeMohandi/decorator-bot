@@ -1,7 +1,9 @@
 """SQLite implementation of the DecorationStore port."""
 from __future__ import annotations
 
+import os
 import sqlite3
+from collections.abc import Mapping
 from datetime import datetime
 
 from decorator_bot.ports import DecorationRecord, ElementRef
@@ -20,8 +22,16 @@ CREATE TABLE IF NOT EXISTS decoration (
 """
 
 
+def database_path(env: Mapping[str, str] | None = None) -> str:
+    """Database file location, configurable for the Docker volume."""
+    env = os.environ if env is None else env
+    return env.get("DECORATOR_DB_PATH", "decorator.db")
+
+
 class SqliteDecorationStore:
     def __init__(self, path: str):
+        if path != ":memory:":
+            os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self._db = sqlite3.connect(path)
         self._db.execute(_SCHEMA)
         self._db.commit()

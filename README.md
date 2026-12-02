@@ -14,6 +14,10 @@ pytest
 
 Tests run at one seam: `DecorationService` with a fake guild gateway, in-memory SQLite, and fake random and clock (`tests/fakes.py`).
 
+## Configuration
+
+`DECORATOR_DB_PATH` sets the SQLite file (default `decorator.db`); the schema and parent directory are created on first start. In Docker it points at the `/data` volume.
+
 ## Layout
 
 - `decorator_bot/ports.py`: `ElementRef`, `DecorationRecord`, ports (`GuildGateway`, `DecorationStore`, `Clock`, `RandomSource`)
