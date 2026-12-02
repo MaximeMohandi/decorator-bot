@@ -84,33 +84,29 @@ class DecorationService:
         self._store.delete(ref)
         return RestorationResult(True)
 
-    def decorate_all(self, guild_id: int) -> BulkReport:
-        """Décorer tout: decorates every undecorated Élément; one failure never stops the run."""
+    def _run_bulk(self, guild_id, action, success, succeeded, only_if_recorded=False) -> BulkReport:
+        """Apply `action` to every Élément; one failure never stops the run."""
         report = BulkReport()
         for ref in self._gateway.list_elements(guild_id):
+            if only_if_recorded and self._store.get(ref) is None:
+                continue
             try:
-                result = self.decorate(ref)
+                result = action(ref)
             except Exception as error:  # permission, rate limit...
                 report.entries[ref] = ElementOutcome(FAILED, str(error) or type(error).__name__)
                 continue
-            report.entries[ref] = (ElementOutcome(DECORATED) if result.decorated
+            report.entries[ref] = (ElementOutcome(success) if succeeded(result)
                                    else ElementOutcome(SKIPPED, result.message))
         return report
 
+    def decorate_all(self, guild_id: int) -> BulkReport:
+        """Décorer tout: decorates every undecorated Élément."""
+        return self._run_bulk(guild_id, self.decorate, DECORATED, lambda r: r.decorated)
+
     def restore_all(self, guild_id: int) -> BulkReport:
         """Restores every Élément the bot decorated; Éléments never decorated are not reported."""
-        report = BulkReport()
-        for ref in self._gateway.list_elements(guild_id):
-            if self._store.get(ref) is None:
-                continue
-            try:
-                result = self.restore(ref)
-            except Exception as error:
-                report.entries[ref] = ElementOutcome(FAILED, str(error) or type(error).__name__)
-                continue
-            report.entries[ref] = (ElementOutcome(RESTORED) if result.restored
-                                   else ElementOutcome(SKIPPED, result.message))
-        return report
+        return self._run_bulk(guild_id, self.restore, RESTORED, lambda r: r.restored,
+                              only_if_recorded=True)
 
     def redecorate(self, ref: ElementRef) -> Redecorated | RedecorationRefused | RedecorationImpossible:
         """Redécoration: swap the Icône for a different one, in a single rename.

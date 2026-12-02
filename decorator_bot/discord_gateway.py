@@ -10,7 +10,7 @@ import asyncio
 import discord
 
 from decorator_bot.messages import RenameForbidden
-from decorator_bot.ports import ElementRef
+from decorator_bot.ports import ElementKind, ElementRef
 
 MEMBER_NICK_MAX = 32
 NAME_MAX = 100
@@ -29,8 +29,8 @@ class DiscordGuildGateway:
 
     def _element(self, ref: ElementRef):
         guild = self._guild(ref.guild_id)
-        element = (guild.get_member(ref.id) if ref.kind == "member"
-                   else guild.get_role(ref.id) if ref.kind == "role"
+        element = (guild.get_member(ref.id) if ref.kind == ElementKind.MEMBER
+                   else guild.get_role(ref.id) if ref.kind == ElementKind.ROLE
                    else guild.get_channel(ref.id))
         if element is None:
             raise LookupError("Élément introuvable.")
@@ -38,24 +38,24 @@ class DiscordGuildGateway:
 
     def list_elements(self, guild_id: int) -> list[ElementRef]:
         guild = self._guild(guild_id)
-        refs = [ElementRef(guild_id, "member", m.id) for m in guild.members]
-        refs += [ElementRef(guild_id, "text_channel", c.id) for c in guild.text_channels]
-        refs += [ElementRef(guild_id, "voice_channel", c.id) for c in guild.voice_channels]
-        refs += [ElementRef(guild_id, "category", c.id) for c in guild.categories]
-        refs += [ElementRef(guild_id, "role", r.id) for r in guild.roles
+        refs = [ElementRef(guild_id, ElementKind.MEMBER, m.id) for m in guild.members]
+        refs += [ElementRef(guild_id, ElementKind.TEXT_CHANNEL, c.id) for c in guild.text_channels]
+        refs += [ElementRef(guild_id, ElementKind.VOICE_CHANNEL, c.id) for c in guild.voice_channels]
+        refs += [ElementRef(guild_id, ElementKind.CATEGORY, c.id) for c in guild.categories]
+        refs += [ElementRef(guild_id, ElementKind.ROLE, r.id) for r in guild.roles
                  if not r.is_default()]
         return refs
 
     def get_name(self, ref: ElementRef) -> str | None:
         element = self._element(ref)
-        return element.nick if ref.kind == "member" else element.name
+        return element.nick if ref.kind == ElementKind.MEMBER else element.name
 
     def rename(self, ref: ElementRef, name: str | None) -> None:
         element = self._element(ref)
 
         async def _edit():
             try:
-                if ref.kind == "member":
+                if ref.kind == ElementKind.MEMBER:
                     await element.edit(nick=name)
                 else:
                     await element.edit(name=name)
@@ -64,5 +64,5 @@ class DiscordGuildGateway:
 
         asyncio.run_coroutine_threadsafe(_edit(), self._loop).result()
 
-    def max_name_length(self, kind: str) -> int:
-        return MEMBER_NICK_MAX if kind == "member" else NAME_MAX
+    def max_name_length(self, kind: ElementKind) -> int:
+        return MEMBER_NICK_MAX if kind == ElementKind.MEMBER else NAME_MAX

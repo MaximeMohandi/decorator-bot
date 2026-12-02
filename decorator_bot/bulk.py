@@ -2,20 +2,30 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import Enum
 
 from decorator_bot.ports import ElementRef
 
-DECORATED = "decorated"
-RESTORED = "restored"
-SKIPPED = "skipped"
-FAILED = "failed"
+
+
+class BulkStatus(str, Enum):
+    DECORATED = "decorated"
+    RESTORED = "restored"
+    SKIPPED = "skipped"
+    FAILED = "failed"
+
+
+DECORATED = BulkStatus.DECORATED
+RESTORED = BulkStatus.RESTORED
+SKIPPED = BulkStatus.SKIPPED
+FAILED = BulkStatus.FAILED
 
 
 @dataclass(frozen=True)
 class ElementOutcome:
-    """status: decorated / restored / skipped / failed; reason explains skipped and failed."""
+    """status: see BulkStatus; reason explains skipped and failed."""
 
-    status: str
+    status: BulkStatus
     reason: str = ""
 
 
@@ -23,7 +33,7 @@ class ElementOutcome:
 class BulkReport:
     entries: dict[ElementRef, ElementOutcome] = field(default_factory=dict)
 
-    def _count(self, status: str) -> int:
+    def _count(self, status: BulkStatus) -> int:
         return sum(1 for e in self.entries.values() if e.status == status)
 
     @property

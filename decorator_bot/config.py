@@ -10,9 +10,7 @@ TOKEN_VARIABLE = "DISCORD_TOKEN"
 class MissingToken(Exception):
     def __init__(self):
         super().__init__(
-            f"Variable d'environnement {TOKEN_VARIABLE} manquante ou vide : "
-            f"voir le README. / Environment variable {TOKEN_VARIABLE} is missing or empty: "
-            "see the README.")
+            f"Variable d'environnement {TOKEN_VARIABLE} manquante ou vide : voir le README.")
 
 
 def read_token(env) -> str:

@@ -3,15 +3,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum
 from typing import Protocol
+
+
+class ElementKind(str, Enum):
+    """Kinds of Élément; the values are what SQLite stores."""
+
+    MEMBER = "member"
+    TEXT_CHANNEL = "text_channel"
+    VOICE_CHANNEL = "voice_channel"
+    CATEGORY = "category"
+    ROLE = "role"
 
 
 @dataclass(frozen=True)
 class ElementRef:
-    """Identifies an Élément. kind: member, text_channel, voice_channel, category, role."""
+    """Identifies an Élément."""
 
     guild_id: int
-    kind: str
+    kind: ElementKind
     id: int
 
 
@@ -36,7 +47,7 @@ class GuildGateway(Protocol):
     def rename(self, ref: ElementRef, name: str | None) -> None:
         """Set the name; None clears a member's nickname."""
 
-    def max_name_length(self, kind: str) -> int: ...
+    def max_name_length(self, kind: ElementKind) -> int: ...
 
 
 class DecorationStore(Protocol):

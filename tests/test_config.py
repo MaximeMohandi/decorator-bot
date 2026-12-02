@@ -8,11 +8,11 @@ def test_token_is_read_from_discord_token():
 
 
 @pytest.mark.parametrize("env", [{}, {"DISCORD_TOKEN": ""}, {"DISCORD_TOKEN": "   "}])
-def test_missing_or_blank_token_gives_bilingual_error_without_secret(env):
+def test_missing_or_blank_token_gives_french_error_without_secret(env):
     with pytest.raises(MissingToken) as error:
         read_token(env)
     assert "DISCORD_TOKEN" in str(error.value)
-    assert "manquante" in str(error.value) and "missing" in str(error.value)
+    assert "manquante" in str(error.value)
 
 
 def test_dotenv_fills_missing_values_but_never_overrides(tmp_path):
