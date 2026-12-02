@@ -17,3 +17,10 @@ class RedecorationRefused:
     """Refused: the last decoration is under one hour old; `remaining` is the wait."""
 
     remaining: timedelta
+
+
+@dataclass(frozen=True)
+class RedecorationImpossible:
+    """Nothing was changed: `message` (French) explains why (name too long, never decorated)."""
+
+    message: str

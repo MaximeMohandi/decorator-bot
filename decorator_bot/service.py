@@ -8,7 +8,9 @@ from decorator_bot.bulk import (
 )
 from decorator_bot.icons import ICONS
 from decorator_bot.naming import NAME_TOO_LONG_MESSAGE, build_decorated_name
-from decorator_bot.redecoration import REDECORATION_INTERVAL, Redecorated, RedecorationRefused
+from decorator_bot.redecoration import (
+    REDECORATION_INTERVAL, Redecorated, RedecorationImpossible, RedecorationRefused,
+)
 from decorator_bot.ports import (
     Clock, DecorationRecord, DecorationStore, ElementRef, GuildGateway, RandomSource,
 )
@@ -26,6 +28,7 @@ class RestorationResult:
     message: str = ""
 
 
+NEVER_DECORATED_MESSAGE = "Pas encore décoré : utilisez d'abord /décorer."
 RENAMED_BY_HUMAN_MESSAGE = "Renommé par un humain : nom laissé tel quel."
 
 
@@ -47,13 +50,26 @@ class DecorationService:
                 return DecorationResult(
                     False, "Déjà décoré : utilisez la Redécoration pour changer l'Icône.")
             self._store.delete(ref)  # renamed by a human: current name is the new Nom original
-        icon = self._rng.choice([i for i in ICONS if i != _exclude_icon])
+        return self._decorate_as(ref, original, _exclude_icon)
+
+    def _decorate_as(self, ref, original, exclude_icon, previous=None) -> DecorationResult:
+        """Save the record first, then rename; undo the record if the rename fails (ADR 0001).
+
+        `previous` is the record to put back on failure (None: leave no record)."""
+        icon = self._rng.choice([i for i in ICONS if i != exclude_icon])
         decorated = build_decorated_name(
             original, icon, self._gateway.max_name_length(ref.kind))
         if decorated is None:
             return DecorationResult(False, NAME_TOO_LONG_MESSAGE)
-        self._gateway.rename(ref, decorated)
         self._store.save(DecorationRecord(ref, original, icon, decorated, self._clock.now()))
+        try:
+            self._gateway.rename(ref, decorated)
+        except Exception:
+            if previous is None:
+                self._store.delete(ref)
+            else:
+                self._store.save(previous)
+            raise
         return DecorationResult(True)
 
     def restore(self, ref: ElementRef) -> RestorationResult:
@@ -96,17 +112,25 @@ class DecorationService:
                                    else ElementOutcome(SKIPPED, result.message))
         return report
 
-    def redecorate(self, ref: ElementRef) -> Redecorated | RedecorationRefused:
-        """Redécoration: restore, then decorate with a different Icône.
+    def redecorate(self, ref: ElementRef) -> Redecorated | RedecorationRefused | RedecorationImpossible:
+        """Redécoration: swap the Icône for a different one, in a single rename.
 
-        Refused under one hour after the last decoration. A name changed by a
-        human is kept: Restauration leaves it alone, so it becomes the new Nom original.
+        Refused under one hour after the last decoration, unless a human renamed the
+        Élément since: its current name then becomes the new Nom original. Nothing
+        changes if the new name does not fit or the rename fails.
         """
         record = self._store.get(ref)
-        if record is not None:
+        if record is None:
+            return RedecorationImpossible(NEVER_DECORATED_MESSAGE)
+        current = self._gateway.get_name(ref)
+        if current == record.decorated_name:
             elapsed = self._clock.now() - record.decorated_at
             if elapsed < REDECORATION_INTERVAL:
                 return RedecorationRefused(remaining=REDECORATION_INTERVAL - elapsed)
-        self.restore(ref)
-        self.decorate(ref, _exclude_icon=record.icons if record else None)
+            original = record.original_name
+        else:
+            original = current  # renamed by a human
+        result = self._decorate_as(ref, original, record.icons, previous=record)
+        if not result.decorated:
+            return RedecorationImpossible(result.message)
         return Redecorated()

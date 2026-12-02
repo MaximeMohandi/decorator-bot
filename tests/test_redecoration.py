@@ -4,7 +4,8 @@ import pytest
 
 from decorator_bot.icons import ICONS
 from decorator_bot.ports import ElementRef
-from decorator_bot.redecoration import Redecorated, RedecorationRefused
+from decorator_bot.naming import NAME_TOO_LONG_MESSAGE
+from decorator_bot.redecoration import Redecorated, RedecorationImpossible, RedecorationRefused
 from decorator_bot.service import DecorationService
 from decorator_bot.sqlite_store import SqliteDecorationStore
 from tests.fakes import FakeClock, FakeGuildGateway, FakeRandom
@@ -121,3 +122,59 @@ def test_member_without_nickname_is_redecorated_and_still_restorable(gateway, st
     service.restore(BOB)
 
     assert gateway.names[BOB] is None
+
+
+def test_redecoration_that_cannot_fit_is_reported_and_changes_nothing(gateway, store, clock):
+    gateway.names[BOB] = "Bob"
+    service = make_service(gateway, store, clock, "🎲", "🌟")
+    service.decorate(BOB)
+    gateway.max_name_length = lambda kind: 4  # not even a Préfixe ("🌟 Bob") fits
+    clock.advance(hours=2)
+
+    result = service.redecorate(BOB)
+
+    assert isinstance(result, RedecorationImpossible)
+    assert result.message == NAME_TOO_LONG_MESSAGE
+    assert gateway.names[BOB] == "🎲 Bob 🎲"
+    assert store.get(BOB).original_name == "Bob"
+
+
+def test_redecoration_whose_rename_fails_keeps_the_record_and_the_decoration(
+        gateway, store, clock):
+    gateway.names[BOB] = "Bob"
+    service = make_service(gateway, store, clock, "🎲", "🌟")
+    service.decorate(BOB)
+    clock.advance(hours=2)
+    gateway.fail_rename(BOB, PermissionError("Missing Permissions"))
+
+    with pytest.raises(PermissionError):
+        service.redecorate(BOB)
+
+    assert gateway.names[BOB] == "🎲 Bob 🎲"
+    record = store.get(BOB)
+    assert record.original_name == "Bob" and record.icons == "🎲"
+
+
+def test_human_renamed_element_is_not_blocked_by_the_hourly_limit(gateway, store, clock):
+    gateway.names[BOB] = "Bob"
+    service = make_service(gateway, store, clock, "🎲", "🌟")
+    service.decorate(BOB)
+    gateway.names[BOB] = "Robert"
+    clock.advance(minutes=5)
+
+    assert service.redecorate(BOB) == Redecorated()
+    assert gateway.names[BOB] == "🌟 Robert 🌟"
+    assert store.get(BOB).original_name == "Robert"
+
+
+def test_redecorating_an_element_never_decorated_points_to_the_decorate_command(
+        gateway, store, clock):
+    gateway.names[BOB] = "Bob"
+    service = make_service(gateway, store, clock, "🎲")
+
+    result = service.redecorate(BOB)
+
+    assert isinstance(result, RedecorationImpossible)
+    assert "/décorer" in result.message
+    assert gateway.names[BOB] == "Bob"
+    assert store.get(BOB) is None

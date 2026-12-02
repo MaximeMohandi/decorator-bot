@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from decorator_bot.bulk import FAILED, SKIPPED, BulkReport
 from decorator_bot.ports import ElementRef
-from decorator_bot.redecoration import Redecorated, RedecorationRefused
+from decorator_bot.redecoration import Redecorated, RedecorationImpossible, RedecorationRefused
 from decorator_bot.service import DecorationResult, RestorationResult
 
 DISCORD_MESSAGE_LIMIT = 2000
@@ -50,7 +50,10 @@ def restoration_message(result: RestorationResult) -> str:
     return "Élément restauré à son nom original." if result.restored else result.message
 
 
-def redecoration_message(outcome: Redecorated | RedecorationRefused) -> str:
+def redecoration_message(
+        outcome: Redecorated | RedecorationRefused | RedecorationImpossible) -> str:
+    if isinstance(outcome, RedecorationImpossible):
+        return outcome.message
     if isinstance(outcome, RedecorationRefused):
         return ("Redécoration limitée à une fois par heure : "
                 f"réessayez dans {format_wait(outcome.remaining)}.")

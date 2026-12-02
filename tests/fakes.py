@@ -56,3 +56,19 @@ class FakeClock:
 
     def advance(self, **kw):
         self._now += timedelta(**kw)
+
+
+class FailingSaveStore:
+    """Wraps a real store; `save` raises, to simulate a persistence failure."""
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    def get(self, ref):
+        return self._inner.get(ref)
+
+    def save(self, record):
+        raise OSError("disk full")
+
+    def delete(self, ref):
+        self._inner.delete(ref)

@@ -107,3 +107,13 @@ def test_restore_all_continues_after_a_failure(gateway, store):
     assert (report.restored, report.skipped, report.failed) == (1, 0, 1)
     assert report.entries[BOB].status == "failed"
     assert store.get(BOB) is not None  # still restorable later
+
+
+def test_bulk_report_carries_the_french_rename_forbidden_message(gateway, store):
+    from decorator_bot.messages import RENAME_FORBIDDEN_MESSAGE, RenameForbidden
+    gateway.names.update({BOB: "Bob"})
+    gateway.fail_rename(BOB, RenameForbidden())
+
+    report = make_service(gateway, store, "🎲").decorate_all(1)
+
+    assert report.entries[BOB].reason == RENAME_FORBIDDEN_MESSAGE
