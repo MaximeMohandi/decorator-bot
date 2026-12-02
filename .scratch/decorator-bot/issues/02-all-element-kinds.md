@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Each Élément kind can be decorated and restored
 - [ ] Decorating an already decorated Élément changes nothing and reports why

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Encadrement is used when the result fits the maximum length
 - [ ] Falls back to Préfixe when Encadrement would be too long

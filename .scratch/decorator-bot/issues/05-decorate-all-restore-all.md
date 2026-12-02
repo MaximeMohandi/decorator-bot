@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Décorer tout decorates every undecorated Élément
 - [ ] Restore all restores everything the bot decorated and reports human-renamed Éléments as skipped

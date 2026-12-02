@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] File-backed SQLite store with schema creation on first start
 - [ ] A test creates a new service on the same database file and restores successfully

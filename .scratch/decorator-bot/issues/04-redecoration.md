@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Redécoration swaps the Icône for a different one
 - [ ] Refused under one hour with the remaining time; allowed at exactly one hour

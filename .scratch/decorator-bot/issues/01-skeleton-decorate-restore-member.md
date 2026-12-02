@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Decorating a member adds a random Icône as Préfixe and never removes text
 - [ ] Original name, icon and exact decorated name are persisted

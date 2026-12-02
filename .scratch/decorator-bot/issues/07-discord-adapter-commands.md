@@ -4,7 +4,7 @@
 
 **Blocked by:** 04, 05, 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] All commands call the decoration service and answer in French with the report
 - [ ] Commands are refused for members without manage-server permission
