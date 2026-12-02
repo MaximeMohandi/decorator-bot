@@ -22,13 +22,13 @@ def make_service(gateway, store, *icons):
     return DecorationService(gateway, store, FakeRandom(*icons), FakeClock())
 
 
-def test_decorating_a_member_adds_a_random_icone_as_prefixe(gateway, store):
+def test_decorating_a_member_adds_a_random_icone_framing_the_name(gateway, store):
     gateway.names[BOB] = "Bob"
     service = make_service(gateway, store, "🎲")
 
     service.decorate(BOB)
 
-    assert gateway.names[BOB] == "🎲 Bob"
+    assert gateway.names[BOB] == "🎲 Bob 🎲"
 
 
 def test_decoration_persists_original_name_icon_and_decorated_name(gateway, store):
@@ -38,7 +38,7 @@ def test_decoration_persists_original_name_icon_and_decorated_name(gateway, stor
     record = store.get(BOB)
 
     assert (record.original_name, record.icons, record.decorated_name) == (
-        "Bob", "🎲", "🎲 Bob")
+        "Bob", "🎲", "🎲 Bob 🎲")
 
 
 def test_restauration_brings_back_the_nom_original(gateway, store):

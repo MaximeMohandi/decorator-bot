@@ -20,3 +20,4 @@ Tests run at one seam: `DecorationService` with a fake guild gateway, in-memory 
 - `decorator_bot/service.py`: `DecorationService`
 - `decorator_bot/sqlite_store.py`: `SqliteDecorationStore`
 - `decorator_bot/icons.py`: Icône pool
+- `decorator_bot/naming.py`: Encadrement / Préfixe name building, `DecorateResult`
