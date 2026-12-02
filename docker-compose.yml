@@ -1,8 +1,10 @@
 services:
   bot:
     build: .
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DISCORD_TOKEN: ${DISCORD_TOKEN}
       DECORATOR_DB_PATH: /data/decorator.db
     volumes:
       - decorator-data:/data

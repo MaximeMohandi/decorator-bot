@@ -2,13 +2,16 @@
 import os
 import sys
 
+from decorator_bot.config import MissingToken, load_dotenv, read_token
 from decorator_bot.sqlite_store import database_path
 
 
 def main() -> int:
-    token = os.environ.get("DISCORD_TOKEN")
-    if not token:
-        print("DISCORD_TOKEN n'est pas défini.", file=sys.stderr)
+    load_dotenv()  # optional ./.env; real environment variables win
+    try:
+        token = read_token(os.environ)
+    except MissingToken as error:
+        print(error, file=sys.stderr)
         return 1
     from decorator_bot.bot import DecoratorBot
 

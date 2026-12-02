@@ -15,13 +15,21 @@ pytest
 Tests run at two seams: the French message formatting (`decorator_bot/messages.py`), and
 `DecorationService` with a fake guild gateway, in-memory SQLite, and fake random and clock (`tests/fakes.py`). The discord.py glue and adapter are not unit tested.
 
+## Bot token
+
+The token is read from the `DISCORD_TOKEN` environment variable. If it is missing or blank, the bot exits with a French/English error (the token is never printed).
+
+Locally, either export it or put it in a `.env` file (copy `.env.example`; `.env` is gitignored). A `.env` in the working directory is loaded automatically, and real environment variables take precedence:
+
+```
+cp .env.example .env   # then edit DISCORD_TOKEN
+python -m decorator_bot
+# or: DISCORD_TOKEN=... python -m decorator_bot
+```
+
+With Docker, `docker-compose.yml` loads `.env` through `env_file` (optional file), so `docker compose up --build` picks it up (the shell's variables are not forwarded; use the file). With plain Docker, pass `-e DISCORD_TOKEN=...` or `--env-file .env` to `docker run`. The `.env` file is not copied into the image. The database lives on the `decorator-data` volume.
+
 ## Running
-
-```
-DISCORD_TOKEN=... python -m decorator_bot
-```
-
-Or `docker compose up --build` with `DISCORD_TOKEN` in the environment or a `.env` file; the database lives on the `decorator-data` volume.
 
 In the Discord developer portal, enable the privileged **Server Members Intent**. Invite the bot with the `applications.commands` and `bot` scopes and the permissions Manage Nicknames, Manage Channels and Manage Roles; place its role above the roles it should decorate (the server owner's nickname can never be changed).
 
@@ -29,7 +37,7 @@ Slash commands (manage-server permission required): `/décorer`, `/restaurer`, `
 
 ## Configuration
 
-`DISCORD_TOKEN` is the bot token (required).
+`DISCORD_TOKEN` is the bot token (required, see "Bot token").
 
 `DECORATOR_DB_PATH` sets the SQLite file (default `decorator.db`); the schema and parent directory are created on first start. In Docker it points at the `/data` volume.
 
