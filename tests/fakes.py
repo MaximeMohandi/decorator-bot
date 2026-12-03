@@ -9,7 +9,8 @@ from decorator_bot.ports import ElementRef
 class FakeGuildGateway:
     """In-memory guild: current names by element, plus a log of renames."""
 
-    def __init__(self, max_length: int = 32):
+    def __init__(self, max_length: int = 32, normalize_text_channels: bool = False):
+        self._normalize_text_channels = normalize_text_channels
         self.names: dict[ElementRef, str | None] = {}
         self.renames: list[tuple[ElementRef, str | None]] = []
         self._max_length = max_length
@@ -28,8 +29,14 @@ class FakeGuildGateway:
     def rename(self, ref, name):
         if ref in self.failures:
             raise self.failures[ref]
-        self.names[ref] = name
+        self.names[ref] = self.normalize_name(ref.kind, name) if name is not None else None
         self.renames.append((ref, name))
+
+    def normalize_name(self, kind, name):
+        """Like Discord for text channels (opt-in): lowercase, spaces become hyphens."""
+        if self._normalize_text_channels and kind == "text_channel":
+            return name.lower().replace(" ", "-")
+        return name
 
     def max_name_length(self, kind):
         return self._max_length

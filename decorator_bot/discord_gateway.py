@@ -64,5 +64,10 @@ class DiscordGuildGateway:
 
         asyncio.run_coroutine_threadsafe(_edit(), self._loop).result()
 
+    def normalize_name(self, kind: ElementKind, name: str) -> str:
+        if kind == ElementKind.TEXT_CHANNEL:
+            return name.lower().replace(" ", "-")
+        return name
+
     def max_name_length(self, kind: ElementKind) -> int:
         return MEMBER_NICK_MAX if kind == ElementKind.MEMBER else NAME_MAX

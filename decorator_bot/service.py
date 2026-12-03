@@ -46,11 +46,16 @@ class DecorationService:
         original = self._gateway.get_name(ref)
         existing = self._store.get(ref)
         if existing is not None:
-            if original == existing.decorated_name:
+            if self._is_still_decorated(existing, original):
                 return DecorationResult(
                     False, "Déjà décoré : utilisez la Redécoration pour changer l'Icône.")
             self._store.delete(ref)  # renamed by a human: current name is the new Nom original
         return self._decorate_as(ref, original, _exclude_icon)
+
+    def _is_still_decorated(self, record: DecorationRecord, current: str | None) -> bool:
+        """True if `current` is the name the bot set (as Discord stored it, not as sent)."""
+        expected = self._gateway.normalize_name(record.ref.kind, record.decorated_name)
+        return current == expected
 
     def _decorate_as(self, ref, original, exclude_icon, previous=None) -> DecorationResult:
         """Save the record first, then rename; undo the record if the rename fails (ADR 0001).
@@ -77,7 +82,7 @@ class DecorationService:
         record = self._store.get(ref)
         if record is None:
             return RestorationResult(False, "Non décoré par le bot.")
-        if self._gateway.get_name(ref) != record.decorated_name:
+        if not self._is_still_decorated(record, self._gateway.get_name(ref)):
             self._store.delete(ref)
             return RestorationResult(False, RENAMED_BY_HUMAN_MESSAGE)
         self._gateway.rename(ref, record.original_name)
@@ -119,7 +124,7 @@ class DecorationService:
         if record is None:
             return RedecorationImpossible(NEVER_DECORATED_MESSAGE)
         current = self._gateway.get_name(ref)
-        if current == record.decorated_name:
+        if self._is_still_decorated(record, current):
             elapsed = self._clock.now() - record.decorated_at
             if elapsed < REDECORATION_INTERVAL:
                 return RedecorationRefused(remaining=REDECORATION_INTERVAL - elapsed)

@@ -49,6 +49,10 @@ class GuildGateway(Protocol):
 
     def max_name_length(self, kind: ElementKind) -> int: ...
 
+    def normalize_name(self, kind: ElementKind, name: str) -> str:
+        """The name Discord will actually store for `name` (text channels: lowercase,
+        spaces become hyphens). Used to compare a recorded name with the current one."""
+
 
 class DecorationStore(Protocol):
     def get(self, ref: ElementRef) -> DecorationRecord | None: ...
