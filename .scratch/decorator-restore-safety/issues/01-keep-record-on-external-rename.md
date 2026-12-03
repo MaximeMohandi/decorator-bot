@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] After a skipped restore, the record is still in the store with its original name
 - [ ] After that skipped restore, decorating again uses the current name as the new Nom original

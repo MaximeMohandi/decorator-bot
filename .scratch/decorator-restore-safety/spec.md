@@ -1,6 +1,6 @@
 # Spec: Restauration fiable et protection contre les erreurs
 
-Status: ready-for-agent
+Status: resolved
 
 ## Problem Statement
 

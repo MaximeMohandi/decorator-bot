@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Startup logs the resolved database path and the record count
 - [ ] The not-decorated message mentions a possibly different database

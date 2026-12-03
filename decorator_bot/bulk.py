@@ -32,6 +32,7 @@ class ElementOutcome:
 @dataclass
 class BulkReport:
     entries: dict[ElementRef, ElementOutcome] = field(default_factory=dict)
+    purged: int = 0  # records of Éléments deleted from the server, dropped silently
 
     def _count(self, status: BulkStatus) -> int:
         return sum(1 for e in self.entries.values() if e.status == status)

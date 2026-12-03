@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+import os
 import random
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -10,6 +12,7 @@ import discord
 from discord import app_commands
 
 from decorator_bot import messages
+from decorator_bot.failures import BulkAlreadyRunning, BulkGuard
 from decorator_bot.discord_gateway import DiscordGuildGateway
 from decorator_bot.ports import ElementKind, ElementRef
 from decorator_bot.service import DecorationService
@@ -52,6 +55,7 @@ class DecoratorBot(discord.Client):
         # One worker thread: the service is synchronous and SQLite stays on its thread.
         self._worker = ThreadPoolExecutor(max_workers=1)
         self.service: DecorationService | None = None
+        self.bulk_guard = BulkGuard()
         _register_commands(self)
 
     async def setup_hook(self):
@@ -59,8 +63,12 @@ class DecoratorBot(discord.Client):
         gateway = DiscordGuildGateway(self, loop)
 
         def build():
-            return DecorationService(
-                gateway, SqliteDecorationStore(self._db_path), random, _SystemClock())
+            store = SqliteDecorationStore(self._db_path)
+            logging.getLogger(__name__).info(
+                "Base de données : %s (%d décoration(s) enregistrée(s))",
+                os.path.abspath(self._db_path) if self._db_path != ":memory:" else ":memory:",
+                store.count())
+            return DecorationService(gateway, store, random, _SystemClock())
 
         self.service = await loop.run_in_executor(self._worker, build)
         await self.tree.sync()
@@ -122,9 +130,14 @@ def _register_commands(bot: DecoratorBot):
                               messages.redecoration_message)
 
     async def bulk_command(interaction, action, render):
-        await interaction.response.defer()
-        await interaction.guild.chunk()
-        report = await bot.run_service(action, interaction.guild_id)
+        try:
+            with bot.bulk_guard.acquire(interaction.guild_id):
+                await interaction.response.defer()
+                await interaction.guild.chunk()
+                report = await bot.run_service(action, interaction.guild_id)
+        except BulkAlreadyRunning as error:
+            await interaction.response.send_message(str(error), ephemeral=True)
+            return
         await interaction.followup.send(render(report))
 
     @tree.command(name="décorer-tout", description="Décore tous les éléments du serveur")
@@ -142,6 +155,9 @@ def _register_commands(bot: DecoratorBot):
         if isinstance(error, app_commands.MissingPermissions):
             text = messages.PERMISSION_REFUSED_MESSAGE
         else:
+            logging.getLogger(__name__).error(
+                "Commande en échec : %s", interaction.command.name if interaction.command else "?",
+                exc_info=error)
             text = f"Erreur inattendue : {error}"
         if interaction.response.is_done():
             await interaction.followup.send(text, ephemeral=True)

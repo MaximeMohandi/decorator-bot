@@ -5,28 +5,17 @@ import math
 from datetime import timedelta
 
 from decorator_bot.bulk import FAILED, SKIPPED, BulkReport
+from decorator_bot.failures import RENAME_FORBIDDEN_MESSAGE, RenameForbidden  # noqa: F401 (re-exported)
 from decorator_bot.ports import ElementRef
 from decorator_bot.redecoration import Redecorated, RedecorationImpossible, RedecorationRefused
 from decorator_bot.service import DecorationResult, RestorationResult
 
 DISCORD_MESSAGE_LIMIT = 2000
-MAX_LISTED_PER_STATUS = 10
+MAX_LISTED_PER_GROUP = 10
 
-RENAME_FORBIDDEN_MESSAGE = (
-    "Le bot n'a pas le droit de renommer cet élément : permission « Gérer les rôles / "
-    "salons / pseudos » manquante, rôle du bot placé sous celui du membre ou du rôle visé, "
-    "ou propriétaire du serveur."
-)
 PERMISSION_REFUSED_MESSAGE = (
     "Cette commande est réservée aux membres ayant la permission « Gérer le serveur »."
 )
-
-
-class RenameForbidden(Exception):
-    """The bot is not allowed to rename an Élément (permission, role hierarchy, owner)."""
-
-    def __init__(self):
-        super().__init__(RENAME_FORBIDDEN_MESSAGE)
 
 
 def mention(ref: ElementRef) -> str:
@@ -60,24 +49,40 @@ def redecoration_message(
     return "Élément redécoré avec une nouvelle icône !"
 
 
-def _problem_lines(report: BulkReport, status: str, title: str) -> list[str]:
-    items = [(ref, o) for ref, o in report.entries.items() if o.status == status]
-    if not items:
+def _cause_groups(report: BulkReport, status: str, title: str) -> list[str]:
+    """One line per cause: the reason, how many Éléments, and their mentions."""
+    groups: dict[str, list[ElementRef]] = {}
+    for ref, outcome in report.entries.items():
+        if outcome.status == status:
+            groups.setdefault(outcome.reason, []).append(ref)
+    if not groups:
         return []
     lines = [f"{title} :"]
-    lines += [f"- {mention(ref)} : {o.reason}" for ref, o in items[:MAX_LISTED_PER_STATUS]]
-    if len(items) > MAX_LISTED_PER_STATUS:
-        lines.append(f"- … et {len(items) - MAX_LISTED_PER_STATUS} autres")
+    for reason, refs in groups.items():
+        shown = refs[:MAX_LISTED_PER_GROUP]
+        line = f"- {reason} ({len(refs)}) : " + ", ".join(mention(r) for r in shown)
+        if len(refs) > len(shown):
+            line += f" … et {len(refs) - len(shown)} autres"
+        lines.append(line)
     return lines
 
 
+def _purged_line(report: BulkReport) -> list[str]:
+    if not report.purged:
+        return []
+    noun = "élément disparu purgé" if report.purged == 1 else "éléments disparus purgés"
+    return [f"{report.purged} {noun} (supprimés du serveur)."]
+
+
 def _summary(headline: str, report: BulkReport) -> str:
-    lines = [headline]
-    lines += _problem_lines(report, SKIPPED, "Ignorés")
-    lines += _problem_lines(report, FAILED, "Échecs")
-    text = "\n".join(lines)
-    if len(text) > DISCORD_MESSAGE_LIMIT:
-        text = text[:DISCORD_MESSAGE_LIMIT - 1] + "…"
+    lines = [headline] + _purged_line(report)
+    lines += _cause_groups(report, SKIPPED, "Ignorés")
+    lines += _cause_groups(report, FAILED, "Échecs")
+    text = lines[0]
+    for index, line in enumerate(lines[1:], start=1):
+        if len(text) + len(line) + 1 > DISCORD_MESSAGE_LIMIT - 40:
+            return text + f"\n… et {len(lines) - index} lignes non affichées."
+        text += "\n" + line
     return text
 
 

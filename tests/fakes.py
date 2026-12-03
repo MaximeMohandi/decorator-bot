@@ -79,3 +79,9 @@ class FailingSaveStore:
 
     def delete(self, ref):
         self._inner.delete(ref)
+
+    def list_for_guild(self, guild_id):
+        return self._inner.list_for_guild(guild_id)
+
+    def count(self):
+        return self._inner.count()

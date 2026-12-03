@@ -81,4 +81,17 @@ def test_name_changed_by_a_human_is_left_untouched_by_restauration(gateway, stor
     service.restore(BOB)
 
     assert gateway.names[BOB] == "Robert"
-    assert store.get(BOB) is None  # record dropped, per spec
+
+
+def test_skipped_restoration_keeps_the_record_intact(gateway, store):
+    gateway.names[BOB] = "Bob"
+    service = make_service(gateway, store, "🎲", "🔥")
+    service.decorate(BOB)
+    before = store.get(BOB)
+    gateway.names[BOB] = "Robert"
+
+    service.restore(BOB)
+
+    assert store.get(BOB) == before  # ADR 0002: the Nom original is never lost
+    assert service.decorate(BOB).decorated  # decorating again adopts "Robert"
+    assert store.get(BOB).original_name == "Robert"

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Counters line unchanged
 - [ ] Éléments sharing a cause are listed under one heading

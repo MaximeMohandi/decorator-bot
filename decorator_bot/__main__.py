@@ -1,4 +1,5 @@
 """Entrypoint: python -m decorator_bot. Needs DISCORD_TOKEN; DB path from DECORATOR_DB_PATH."""
+import logging
 import os
 import sys
 
@@ -15,7 +16,10 @@ def main() -> int:
         return 1
     from decorator_bot.bot import DecoratorBot
 
-    DecoratorBot(database_path()).run(token)
+    import discord
+
+    discord.utils.setup_logging(level=logging.INFO, root=True)  # our loggers too, not only discord's
+    DecoratorBot(database_path()).run(token, log_handler=None)
     return 0
 
 

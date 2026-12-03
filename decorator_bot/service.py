@@ -1,11 +1,13 @@
 """The decoration service: all domain behaviour, Discord-agnostic."""
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from decorator_bot.bulk import (
     DECORATED, FAILED, RESTORED, SKIPPED, BulkReport, ElementOutcome,
 )
+from decorator_bot.failures import RenameCause, RenameForbidden
 from decorator_bot.icons import ICONS
 from decorator_bot.naming import NAME_TOO_LONG_MESSAGE, build_decorated_name
 from decorator_bot.redecoration import (
@@ -14,6 +16,9 @@ from decorator_bot.redecoration import (
 from decorator_bot.ports import (
     Clock, DecorationRecord, DecorationStore, ElementRef, GuildGateway, RandomSource,
 )
+
+
+_log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -29,6 +34,9 @@ class RestorationResult:
 
 
 NEVER_DECORATED_MESSAGE = "Pas encore décoré : utilisez d'abord /décorer."
+NOT_DECORATED_MESSAGE = (
+    "Non décoré par le bot. (Si l'élément porte pourtant une icône posée par le bot, "
+    "celui-ci utilise peut-être une autre base de données.)")
 RENAMED_BY_HUMAN_MESSAGE = "Renommé par un humain : nom laissé tel quel."
 
 
@@ -81,10 +89,9 @@ class DecorationService:
         """Restauration: only if the current name is still the decorated name."""
         record = self._store.get(ref)
         if record is None:
-            return RestorationResult(False, "Non décoré par le bot.")
+            return RestorationResult(False, NOT_DECORATED_MESSAGE)
         if not self._is_still_decorated(record, self._gateway.get_name(ref)):
-            self._store.delete(ref)
-            return RestorationResult(False, RENAMED_BY_HUMAN_MESSAGE)
+            return RestorationResult(False, RENAMED_BY_HUMAN_MESSAGE)  # record kept: ADR 0002
         self._gateway.rename(ref, record.original_name)
         self._store.delete(ref)
         return RestorationResult(True)
@@ -97,8 +104,13 @@ class DecorationService:
                 continue
             try:
                 result = action(ref)
-            except Exception as error:  # permission, rate limit...
-                report.entries[ref] = ElementOutcome(FAILED, str(error) or type(error).__name__)
+            except Exception as error:  # permission, rate limit, timeout...
+                reason = str(error) or type(error).__name__
+                _log.warning("Échec sur %s %s : %s", getattr(ref.kind, "value", ref.kind),
+                             ref.id, reason)
+                # The server owner can never be renamed by a bot: nothing to fix.
+                owner = isinstance(error, RenameForbidden) and error.cause == RenameCause.OWNER
+                report.entries[ref] = ElementOutcome(SKIPPED if owner else FAILED, reason)
                 continue
             report.entries[ref] = (ElementOutcome(success) if succeeded(result)
                                    else ElementOutcome(SKIPPED, result.message))
@@ -110,8 +122,19 @@ class DecorationService:
 
     def restore_all(self, guild_id: int) -> BulkReport:
         """Restores every Élément the bot decorated; Éléments never decorated are not reported."""
-        return self._run_bulk(guild_id, self.restore, RESTORED, lambda r: r.restored,
-                              only_if_recorded=True)
+        report = self._run_bulk(guild_id, self.restore, RESTORED, lambda r: r.restored,
+                                only_if_recorded=True)
+        report.purged = self._purge_vanished(guild_id)
+        return report
+
+    def _purge_vanished(self, guild_id: int) -> int:
+        """Drop the records of Éléments no longer in the server (ADR 0002)."""
+        existing = set(self._gateway.list_elements(guild_id))
+        vanished = [r.ref for r in self._store.list_for_guild(guild_id)
+                    if r.ref not in existing]
+        for ref in vanished:
+            self._store.delete(ref)
+        return len(vanished)
 
     def redecorate(self, ref: ElementRef) -> Redecorated | RedecorationRefused | RedecorationImpossible:
         """Redécoration: swap the Icône for a different one, in a single rename.

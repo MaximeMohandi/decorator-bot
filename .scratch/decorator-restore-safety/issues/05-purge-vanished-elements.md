@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] A record for a deleted Élément is removed by restore all
 - [ ] It is not counted as failed or skipped

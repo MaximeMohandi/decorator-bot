@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Concurrent bulk commands on the same guild: the second is refused, a different guild is not affected
 - [ ] The guard is released when a run ends, including on error

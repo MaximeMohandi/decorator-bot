@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Each cause has its own French message
 - [ ] Every failure produces one log line with the Élément, its kind and the cause

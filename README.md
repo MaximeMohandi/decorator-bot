@@ -51,3 +51,7 @@ Slash commands (manage-server permission required): `/décorer`, `/restaurer`, `
 - `decorator_bot/discord_gateway.py`: `GuildGateway` on discord.py
 - `decorator_bot/bot.py`, `__main__.py`: slash commands and entrypoint
 - `decorator_bot/naming.py`: Encadrement / Préfixe name building
+
+## Restauration et erreurs
+
+`/restaurer` ne touche un élément que si son nom est encore celui posé par le bot ; sinon il est ignoré et son enregistrement est conservé (ADR 0002). Les échecs de renommage indiquent leur cause (propriétaire du serveur, rôle du bot trop bas ou à égalité, permission manquante, délai dépassé) et sont loggés. Un seul `/décorer-tout` ou `/restaurer-tout` à la fois par serveur. Au démarrage, le bot logge le chemin de la base et le nombre de décorations enregistrées : si ce nombre est 0 alors que des éléments portent des icônes, c'est qu'il utilise une autre base (`DECORATOR_DB_PATH`).
