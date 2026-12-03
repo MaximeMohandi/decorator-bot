@@ -7,6 +7,7 @@ from enum import Enum
 
 class RenameCause(str, Enum):
     OWNER = "owner"
+    OWN_ROLE = "own_role"
     PERMISSION = "permission"
     HIERARCHY = "hierarchy"
     TIMEOUT = "timeout"
@@ -21,6 +22,8 @@ RENAME_FORBIDDEN_MESSAGE = (
 CAUSE_MESSAGES = {
     RenameCause.OWNER:
         "Impossible : Discord interdit à un bot de renommer le propriétaire du serveur.",
+    RenameCause.OWN_ROLE:
+        "Ignoré : c'est le rôle du bot lui-même, il ne peut pas le renommer.",
     RenameCause.PERMISSION:
         "Permission manquante : le bot a besoin de « Gérer les rôles / salons / pseudos » "
         "pour cet élément.",
@@ -49,7 +52,12 @@ class RenameTimedOut(RenameForbidden):
         super().__init__(RenameCause.TIMEOUT)
 
 
+# Causes nobody can fix: bulk runs report them as skipped, not failed.
+UNFIXABLE_CAUSES = (RenameCause.OWNER, RenameCause.OWN_ROLE)
+
+
 def forbidden_cause(*, target_is_owner: bool, has_permission: bool,
+                    target_is_own_role: bool = False,
                     bot_top_position: int | None = None,
                     target_top_position: int | None = None) -> RenameCause | None:
     """Best guess of why Discord answered 403 (None if none of the known causes applies).
@@ -58,6 +66,8 @@ def forbidden_cause(*, target_is_owner: bool, has_permission: bool,
     is refused by Discord, as is a lower one."""
     if target_is_owner:
         return RenameCause.OWNER
+    if target_is_own_role:
+        return RenameCause.OWN_ROLE
     if not has_permission:
         return RenameCause.PERMISSION
     if (bot_top_position is not None and target_top_position is not None

@@ -130,14 +130,20 @@ def _register_commands(bot: DecoratorBot):
                               messages.redecoration_message)
 
     async def bulk_command(interaction, action, render):
+        log = logging.getLogger(__name__)
+        name = interaction.command.name if interaction.command else "?"
         try:
             with bot.bulk_guard.acquire(interaction.guild_id):
+                log.info("/%s lancé sur le serveur %s", name, interaction.guild_id)
                 await interaction.response.defer()
                 await interaction.guild.chunk()
                 report = await bot.run_service(action, interaction.guild_id)
         except BulkAlreadyRunning as error:
+            log.info("/%s refusé : traitement de masse déjà en cours", name)
             await interaction.response.send_message(str(error), ephemeral=True)
             return
+        log.info("/%s terminé : %d traité(s), %d ignoré(s), %d échec(s), %d purgé(s)", name,
+                 report.decorated + report.restored, report.skipped, report.failed, report.purged)
         await interaction.followup.send(render(report))
 
     @tree.command(name="décorer-tout", description="Décore tous les éléments du serveur")

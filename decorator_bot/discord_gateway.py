@@ -61,6 +61,7 @@ class DiscordGuildGateway:
 
     def rename(self, ref: ElementRef, name: str | None) -> None:
         element = self._element(ref)
+        _log.info("Renommage %s %s → %r", ref.kind.value, ref.id, name)
 
         async def _edit():
             try:
@@ -98,6 +99,7 @@ class DiscordGuildGateway:
         if ref.kind == ElementKind.ROLE:
             return forbidden_cause(
                 target_is_owner=False, has_permission=perms.manage_roles,
+                target_is_own_role=element == guild.self_role,
                 bot_top_position=me.top_role.position, target_top_position=element.position)
         return forbidden_cause(
             target_is_owner=False, has_permission=element.permissions_for(me).manage_channels)

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decorator_bot.bulk import (
     DECORATED, FAILED, RESTORED, SKIPPED, BulkReport, ElementOutcome,
 )
-from decorator_bot.failures import RenameCause, RenameForbidden
+from decorator_bot.failures import UNFIXABLE_CAUSES, RenameForbidden
 from decorator_bot.icons import ICONS
 from decorator_bot.naming import NAME_TOO_LONG_MESSAGE, build_decorated_name
 from decorator_bot.redecoration import (
@@ -108,9 +108,9 @@ class DecorationService:
                 reason = str(error) or type(error).__name__
                 _log.warning("Échec sur %s %s : %s", getattr(ref.kind, "value", ref.kind),
                              ref.id, reason)
-                # The server owner can never be renamed by a bot: nothing to fix.
-                owner = isinstance(error, RenameForbidden) and error.cause == RenameCause.OWNER
-                report.entries[ref] = ElementOutcome(SKIPPED if owner else FAILED, reason)
+                # Owner, the bot's own role: nothing anyone can fix, so not a failure.
+                unfixable = isinstance(error, RenameForbidden) and error.cause in UNFIXABLE_CAUSES
+                report.entries[ref] = ElementOutcome(SKIPPED if unfixable else FAILED, reason)
                 continue
             report.entries[ref] = (ElementOutcome(success) if succeeded(result)
                                    else ElementOutcome(SKIPPED, result.message))

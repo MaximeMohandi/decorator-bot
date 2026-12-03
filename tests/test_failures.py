@@ -18,6 +18,11 @@ def test_owner_is_reported_first_whatever_the_rest():
                            bot_top_position=1, target_top_position=5) == RenameCause.OWNER
 
 
+def test_the_bots_own_role_is_reported_as_such():
+    assert forbidden_cause(target_is_owner=False, has_permission=True, target_is_own_role=True,
+                           bot_top_position=1, target_top_position=1) == RenameCause.OWN_ROLE
+
+
 def test_missing_permission_beats_hierarchy():
     assert forbidden_cause(target_is_owner=False, has_permission=False,
                            bot_top_position=1, target_top_position=5) == RenameCause.PERMISSION
@@ -52,6 +57,17 @@ def service_and_gateway():
     service = DecorationService(gateway, SqliteDecorationStore(":memory:"),
                                 FakeRandom("🎲", "🌟", "🔥"), FakeClock())
     return service, gateway
+
+
+def test_the_bots_own_role_is_skipped_not_failed(service_and_gateway):
+    service, gateway = service_and_gateway
+    gateway.fail_rename(BOB, RenameForbidden(RenameCause.OWN_ROLE))
+
+    report = service.decorate_all(1)
+
+    assert report.entries[BOB].status == "skipped"
+    assert "rôle du bot" in report.entries[BOB].reason
+    assert report.failed == 0
 
 
 def test_owner_is_skipped_as_impossible_not_failed(service_and_gateway):
