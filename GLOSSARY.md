@@ -34,8 +34,16 @@ _Avoid_: Double décoration
 **Décorer tout**:
 La commande qui applique une décoration à tous les éléments existants du serveur.
 
+**Nom décoré**:
+Le nom d'un élément juste après sa décoration, tel que le serveur l'affiche réellement (et non tel que le bot l'a demandé : un salon texte, par exemple, voit ses espaces devenir des tirets). Le bot le mémorise pour reconnaître ce qu'il a lui-même ajouté.
+_Avoid_: Nom final, nom décoré demandé
+
+**Renommage externe**:
+Un changement de nom d'un élément décoré, fait par quelqu'un ou quelque chose d'autre que le bot : le nom actuel ne correspond plus au nom décoré. Le bot n'y touche pas à la restauration ; à la prochaine décoration ou redécoration, le nom actuel devient le nouveau nom original. Les messages affichés disent « renommé par un humain ».
+_Avoid_: Modification manuelle, conflit
+
 **Restauration**:
-Le retour d'un élément à son nom original, par retrait de la décoration ajoutée par le bot. Elle ne retire que ce que le bot reconnaît avoir ajouté, jamais un nom changé depuis par un humain.
+Le retour d'un élément à son nom original, par retrait de la décoration ajoutée par le bot. Elle ne retire que ce que le bot reconnaît avoir ajouté, c'est-à-dire quand le nom actuel est encore le nom décoré ; en cas de renommage externe, l'élément est ignoré et le souvenir du bot reste intact.
 _Avoid_: Undo, annulation, reset
 
 **Redécoration**:
